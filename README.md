@@ -271,18 +271,6 @@ com.king.drainhelper/
     └── ModTrades.java
 ```
 
----
-
-## Known Limitations
-
-1. Original template zip did not include the command / manager classes — they were provided separately.
-2. No pickaxe config GUI yet (right-click is unused).
-3. No crafting recipe for the Area Pickaxe.
-4. Update `fabric.mod.json` author/description before publishing.
-5. Consider adding Flowing Fluids to `depends` in `fabric.mod.json`.
-
----
-
 ## Links
 
 - Flowing Fluids: https://www.curseforge.com/minecraft/mc-mods/flowing-fluids  
