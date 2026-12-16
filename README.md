@@ -1,4 +1,3 @@
-
 # Water Drain Tools
 
 **Mod ID:** `water-drain-tools`  
@@ -9,23 +8,35 @@
 **Fabric API:** 0.141.6+1.21.11  
 **License:** CC0-1.0  
 
-> Custom Fabric mod originally made for Kingslet's video. Adds a configurable area-mining pickaxe and a villager trade for it.
+> Custom Fabric mod made for Kingslet's video. Adds an **Area Pickaxe**, a **water event system**, and a **shopkeeper**, designed to work with **[Flowing Fluids](https://www.curseforge.com/minecraft/mc-mods/flowing-fluids)**.
+
+**Requires:** [Flowing Fluids](https://www.curseforge.com/minecraft/mc-mods/flowing-fluids/files/all?page=1&pageSize=20&gameVersionTypeId=4&showAlphaFiles=hide)
 
 ---
 
 ## Table of Contents
 
+- [Required Dependency](#required-dependency)
 - [Features](#features)
-- [Items](#items)
+- [Installation](#installation)
+- [Commands](#commands)
+- [How to Use](#how-to-use)
+- [Area Pickaxe](#area-pickaxe)
 - [Villager Trades](#villager-trades)
 - [Data Components](#data-components)
-- [Technical Overview](#technical-overview)
+- [Setup for Developers](#setup-for-developers)
 - [Project Structure](#project-structure)
-- [How the Area Pickaxe Works](#how-the-area-pickaxe-works)
-- [Build & Run](#build--run)
-- [Dependencies](#dependencies)
-- [License](#license)
-- [Known Limitations / Notes](#known-limitations--notes)
+- [Known Limitations](#known-limitations)
+
+---
+
+## Required Dependency
+
+| Mod | Link | Why |
+|-----|------|-----|
+| **Flowing Fluids** | [CurseForge](https://www.curseforge.com/minecraft/mc-mods/flowing-fluids) | Makes water finite so the water event / draining gameplay works properly |
+
+Also needs **Fabric API** for 1.21.11.
 
 ---
 
@@ -33,249 +44,247 @@
 
 | Feature | Description |
 |--------|-------------|
-| **Area Pickaxe** | Custom pickaxe that mines a rectangular plane of blocks in one action |
-| **Configurable mining size** | Width & height stored as data components (default 3×3, max 15×15) |
-| **Facing-aware mining** | Mining plane is perpendicular to the direction the player is looking |
-| **Tool correctness check** | Only breaks blocks the pickaxe is the correct tool for |
-| **Durability handling** | Damages the pickaxe for every extra block broken |
-| **Villager trade** | Toolsmith villagers offer the Area Pickaxe at level 1 |
-| **Creative tab** | Item appears in the Tools & Utilities creative tab |
+| **Area Pickaxe** | Mines a rectangular plane (default 3×3, max 15×15) |
+| **Water Event system** | Set two positions, then start leveled water events (`/waterevent`) |
+| **Shopkeeper** | Spawn a shopkeeper NPC at your location (`/shopkeeper create`) |
+| **Toolsmith trade** | Novice Toolsmith sells the Area Pickaxe for 3 iron ingots |
+| **Configurable pickaxe size** | `mining_width` / `mining_height` data components |
 
 ---
 
-## Items
+## Installation
 
-### Area Pickaxe (`water-drain-tools:area_pickaxe`)
+1. Install Fabric Loader for **Minecraft 1.21.11**
+2. Put in `mods` folder:
+   - Fabric API (1.21.11)
+   - [Flowing Fluids](https://www.curseforge.com/minecraft/mc-mods/flowing-fluids) (Fabric)
+   - `water-drain-tools-1.0.0.jar`
+3. Launch
 
-- **Material:** Iron (`ToolMaterial.IRON`)
-- **Attack damage:** 1.0 (base)
-- **Attack speed:** -2.8
-- **Display name:** `Area Pickaxe`
-- **Creative tab:** Tools & Utilities
+---
 
-**Behavior when mining a block:**
+## Commands
 
-1. The originally mined block is broken normally by vanilla.
-2. The mod then breaks additional blocks in a plane centered on the broken block.
-3. Plane size is taken from the item’s data components (`mining_width` / `mining_height`), defaulting to **3 × 3**.
-4. Width and height are clamped between **1** and **15**.
-5. The plane is oriented perpendicular to the player’s look direction (X, Y, or Z axis).
-6. The center block is skipped (already broken).
-7. Blocks that are:
-   - Air
-   - Unbreakable (`destroySpeed < 0`)
-   - Not the correct tool for the pickaxe  
-   are skipped.
-8. Each successfully broken extra block damages the pickaxe by 1. If durability reaches 0 the item is removed.
+All commands require **Game Master** permission (OP level for commands).
 
-**Right-click:** Currently does nothing (`InteractionResult.PASS`). Intended for a future configuration GUI.
+### `/waterevent` — Water Event
+
+Controls the water event system: set the area, start levels, end the event.
+
+#### Set positions
+
+Stand where you want each corner and run:
+
+```mcfunction
+/waterevent set pos1
+/waterevent set pos2
+```
+
+| Command | What it does |
+|---------|--------------|
+| `/waterevent set pos1` | Sets **Position 1** to your current block position |
+| `/waterevent set pos2` | Sets **Position 2** to your current block position |
+
+Chat feedback: `Position 1 set!` / `Position 2 set!`
+
+#### Start event
+
+```mcfunction
+/waterevent start
+/waterevent start <level>
+```
+
+| Command | What it does |
+|---------|--------------|
+| `/waterevent start` | Starts **preparing** the event (uses `WaterEventManager.startPreparing`) |
+| `/waterevent start lvl1` or `/waterevent start 1` | Starts **Level 1** (normal) |
+| `/waterevent start lvl2` or `/waterevent start 2` | Starts **Level 2** (normal) |
+| `/waterevent start lvl3` or `/waterevent start 3` | Starts **Level 3** (normal) |
+| `/waterevent start dirlvl1` | Starts **Level 1** in **direct** mode |
+| `/waterevent start dirlvl2` | Starts **Level 2** in **direct** mode |
+| `/waterevent start dirlvl3` | Starts **Level 3** in **direct** mode |
+
+- **Normal** (`lvl1` / `1`, etc.) → `startLevel(world, level, false)`
+- **Direct** (`dirlvl1`, etc.) → `startLevel(world, level, true)`
+
+#### End event
+
+```mcfunction
+/waterevent end
+```
+
+Stops / ends the current water event.
+
+---
+
+### `/shopkeeper` — Shopkeeper
+
+```mcfunction
+/shopkeeper create
+```
+
+| Command | What it does |
+|---------|--------------|
+| `/shopkeeper create` | Spawns a shopkeeper at the executing player’s location |
+
+---
+
+### Full command list (quick reference)
+
+```mcfunction
+# Water event – positions
+/waterevent set pos1
+/waterevent set pos2
+
+# Water event – start
+/waterevent start
+/waterevent start 1
+/waterevent start 2
+/waterevent start 3
+/waterevent start lvl1
+/waterevent start lvl2
+/waterevent start lvl3
+/waterevent start dirlvl1
+/waterevent start dirlvl2
+/waterevent start dirlvl3
+
+# Water event – end
+/waterevent end
+
+# Shopkeeper
+/shopkeeper create
+```
+
+---
+
+## How to Use
+
+### Typical water event setup
+
+1. Stand at the first corner of the area →  
+   `/waterevent set pos1`
+2. Stand at the opposite corner →  
+   `/waterevent set pos2`
+3. Start preparing or a level:  
+   `/waterevent start`  
+   or  
+   `/waterevent start lvl1`
+4. When finished:  
+   `/waterevent end`
+
+### Shopkeeper
+
+1. Stand where you want the NPC  
+2. Run:  
+   `/shopkeeper create`
+
+### Area Pickaxe (draining / digging)
+
+1. Get the pickaxe (creative, Toolsmith trade, or `/give @s water-drain-tools:area_pickaxe`)
+2. Optional custom size:  
+   `/give @s water-drain-tools:area_pickaxe[water-drain-tools:mining_width=5,water-drain-tools:mining_height=3]`
+3. Mine blocks — it breaks a plane perpendicular to your look direction  
+4. With **Flowing Fluids** installed, water can drain through the channels you dig
+
+---
+
+## Area Pickaxe
+
+| Property | Value |
+|----------|-------|
+| ID | `water-drain-tools:area_pickaxe` |
+| Material | Iron |
+| Default size | 3 × 3 |
+| Max size | 15 × 15 |
+| Creative tab | Tools & Utilities |
+
+- Mining plane is perpendicular to look direction  
+- Skips air, unbreakable blocks, wrong-tool blocks  
+- 1 durability per extra block  
 
 ---
 
 ## Villager Trades
 
-**Profession:** Toolsmith (`VillagerProfession.TOOLSMITH`)  
-**Trade level:** 1 (novice)
+**Toolsmith – Level 1**
 
-| Cost | Result | Max uses | Villager XP | Price multiplier |
-|------|--------|----------|-------------|------------------|
-| 3× Iron Ingot | 1× Area Pickaxe | 5 | 10 | 0.05 |
+| Cost | Result | Max uses | XP |
+|------|--------|----------|-----|
+| 3× Iron Ingot | Area Pickaxe | 5 | 10 |
 
 ---
 
 ## Data Components
 
-Two custom persistent + network-synced integer data components:
-
-| Component | Registry ID | Default | Purpose |
-|-----------|-------------|---------|---------|
-| `MINING_WIDTH` | `water-drain-tools:mining_width` | 3 | Horizontal size of the mining plane |
-| `MINING_HEIGHT` | `water-drain-tools:mining_height` | 3 | Vertical size of the mining plane |
-
-Both use `Codec.INT` for persistence and `ByteBufCodecs.VAR_INT` for network synchronization.
-
-These components can be set on the item stack (via commands, NBT, or a future GUI) to change the mining area size.
+| Component | Default | Range |
+|-----------|---------|-------|
+| `water-drain-tools:mining_width` | 3 | 1–15 |
+| `water-drain-tools:mining_height` | 3 | 1–15 |
 
 ---
 
-## Technical Overview
+## Setup for Developers
 
-### Entrypoints
+```bash
+./gradlew genSources
+./gradlew runClient
+./gradlew runServer
+./gradlew build
+```
 
-| Side | Class | Purpose |
-|------|-------|---------|
-| Common | `com.king.drainhelper.WaterDrainTools` | Registers components, items, and trades |
-| Client | `com.king.drainhelper.client.WaterDrainToolsClient` | Placeholder (no client logic yet) |
+Jar: `build/libs/water-drain-tools-1.0.0.jar`
 
-### Mixins
+Command classes (from the extra sources):
 
-The project still contains the default Fabric template mixins (they do nothing useful):
+- `com.king.drainhelper.command.WaterEventCommand`
+- `com.king.drainhelper.command.ShopkeeperCommand`
 
-- `ExampleMixin` → injects into `MinecraftServer.loadLevel`
-- `ExampleClientMixin` → injects into `Minecraft.run`
+These register:
 
-These can be safely removed if desired.
+- `/waterevent` → `WaterEventManager` (pos1, pos2, start, levels, end)
+- `/shopkeeper` → `ShopkeeperManager.createShopkeeper`
 
-### Assets
+Related managers (not in the original zip, but referenced by the commands):
 
-| Path | Description |
-|------|-------------|
-| `assets/water-drain-tools/icon.png` | Mod icon |
-| `assets/water-drain-tools/textures/item/area_pickaxe.png` | Item texture |
-| `assets/water-drain-tools/models/item/area_pickaxe.json` | Item model (handheld parent) |
-| `assets/water-drain-tools/items/area_pickaxe.json` | Item model definition (1.21.11 style) |
-| `assets/water-drain-tools/lang/en_us.json` | English localization |
+- `com.king.drainhelper.event.WaterEventManager`
+- `com.king.drainhelper.shop.ShopkeeperManager`
 
 ---
 
 ## Project Structure
 
 ```
-water-drain-tools/
-├── build.gradle
-├── gradle.properties
-├── settings.gradle
-├── LICENSE                          # CC0 1.0 Universal
-├── README.md
-├── .github/workflows/build.yml      # CI build on push/PR
-│
-└── src/
-    ├── main/
-    │   ├── java/com/king/drainhelper/
-    │   │   ├── WaterDrainTools.java              # Main entrypoint
-    │   │   ├── item/
-    │   │   │   ├── AreaPickaxeItem.java          # Core area-mining logic
-    │   │   │   ├── ModItems.java                 # Item registration
-    │   │   │   └── ModComponents.java            # Data component registration
-    │   │   ├── village/
-    │   │   │   └── ModTrades.java                # Toolsmith trade
-    │   │   └── mixin/
-    │   │       └── ExampleMixin.java             # Template mixin (unused)
-    │   │
-    │   └── resources/
-    │       ├── fabric.mod.json
-    │       ├── water-drain-tools.mixins.json
-    │       └── assets/water-drain-tools/
-    │           ├── icon.png
-    │           ├── items/area_pickaxe.json
-    │           ├── lang/en_us.json
-    │           ├── models/item/area_pickaxe.json
-    │           └── textures/item/area_pickaxe.png
-    │
-    └── client/
-        ├── java/com/king/drainhelper/client/
-        │   ├── WaterDrainToolsClient.java        # Client entrypoint (empty)
-        │   └── mixin/
-        │       └── ExampleClientMixin.java       # Template mixin (unused)
-        └── resources/
-            └── water-drain-tools.client.mixins.json
+com.king.drainhelper/
+├── WaterDrainTools.java              # Main entrypoint
+├── command/
+│   ├── WaterEventCommand.java        # /waterevent
+│   └── ShopkeeperCommand.java        # /shopkeeper
+├── event/
+│   └── WaterEventManager.java        # Positions + levels + start/end
+├── shop/
+│   └── ShopkeeperManager.java        # createShopkeeper
+├── item/
+│   ├── AreaPickaxeItem.java
+│   ├── ModItems.java
+│   └── ModComponents.java
+└── village/
+    └── ModTrades.java
 ```
 
 ---
 
-## How the Area Pickaxe Works
+## Known Limitations
 
-### Facing detection
-
-The mod inspects the player’s look vector and picks the dominant axis:
-
-- Mostly looking up/down → mining plane is horizontal (XZ)
-- Mostly looking east/west → mining plane is YZ
-- Mostly looking north/south → mining plane is XY
-
-### Plane generation
-
-Given a center position, width, and height:
-
-```
-widthStart  = -(width  / 2)
-widthEnd    = widthStart + width - 1
-heightStart = -(height / 2)
-heightEnd   = heightStart + height - 1
-```
-
-Offsets are applied on the two axes perpendicular to the facing direction. The center offset `(0, 0)` is skipped because that block was already broken by vanilla.
-
-### Safety & correctness
-
-- Width/height are clamped to `[1, 15]`
-- Unbreakable blocks and incorrect-tool blocks are ignored
-- Durability is checked after every extra block; the loop stops if the item breaks
+1. Original template zip did not include the command / manager classes — they were provided separately.
+2. No pickaxe config GUI yet (right-click is unused).
+3. No crafting recipe for the Area Pickaxe.
+4. Update `fabric.mod.json` author/description before publishing.
+5. Consider adding Flowing Fluids to `depends` in `fabric.mod.json`.
 
 ---
 
-## Build & Run
+## Links
 
-### Requirements
-
-- JDK 21 or newer
-- Git (optional)
-
-### Commands
-
-```bash
-# Build the mod
-./gradlew build
-
-# Run Minecraft client with the mod
-./gradlew runClient
-
-# Run dedicated server with the mod
-./gradlew runServer
-```
-
-The built jar will be located at:
-
-```
-build/libs/water-drain-tools-1.0.0.jar
-```
-
-### CI
-
-A GitHub Actions workflow (`.github/workflows/build.yml`) automatically builds the project on every push and pull request using Java 25 and uploads the resulting jars as artifacts.
-
----
-
-## Dependencies
-
-| Dependency | Version | Scope |
-|------------|---------|-------|
-| Minecraft | 1.21.11 | required |
-| Fabric Loader | ≥ 0.19.5 | required |
-| Fabric API | 0.141.6+1.21.11 | required |
-| Java | ≥ 21 | required |
-
-Mappings: Official Mojang mappings (via Loom).
-
----
-
-## License
-
-This project is released under the **CC0 1.0 Universal** public domain dedication.  
-You are free to copy, modify, distribute, and use the work for any purpose without restriction.
-
----
-
-## Known Limitations / Notes
-
-1. **No configuration GUI yet** – Right-click currently does nothing. Mining size can only be changed by setting the data components externally (commands / other mods).
-2. **Default size is hardcoded** – If the components are missing, the pickaxe falls back to 3×3.
-3. **Template mixins remain** – `ExampleMixin` and `ExampleClientMixin` are empty placeholders from the Fabric template and can be deleted.
-4. **No recipe** – The only way to obtain the Area Pickaxe in survival is the Toolsmith trade (or creative).
-5. **Durability calculation** – Each extra block costs exactly 1 durability, regardless of the block’s hardness.
-6. **Author field** – `fabric.mod.json` currently lists the author as `"Me!"` and has empty contact fields; update these before publishing.
-7. **Mod description** – Currently says “This Mod is just a custom mod made for Specially Kingslet's Video”. Consider rewriting for a public release.
-
----
-
-## Suggested Improvements for Public Release
-
-- Add a crafting recipe (or multiple tiers)
-- Implement the planned right-click configuration GUI
-- Remove unused template mixins
-- Add more language files
-- Update author / contact / description in `fabric.mod.json`
-- Consider supporting higher tool materials (Diamond / Netherite variants)
-- Add tooltips showing the current width × height
-
----
+- Flowing Fluids: https://www.curseforge.com/minecraft/mc-mods/flowing-fluids  
+- Flowing Fluids files: https://www.curseforge.com/minecraft/mc-mods/flowing-fluids/files/all?page=1&pageSize=20&gameVersionTypeId=4&showAlphaFiles=hide  
+- Fabric API: https://modrinth.com/mod/fabric-api  
